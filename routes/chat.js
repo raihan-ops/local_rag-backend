@@ -1,31 +1,82 @@
 import express from 'express';
-import { retrieve, askOllama } from '../utils/storage.js';
+import { queryWithLangChain, resetLangChainConversation, getLangChainDocumentCount } from '../utils/langchain_bridge.js';
 
 const router = express.Router();
 
+// Enhanced chat endpoint with LangChain
 router.post('/', async (req, res) => {
   try {
-    const { message, topK = 3 } = req.body;
-    if (!message) return res.status(400).json({ error: 'No message' });
+    const { message, useConversation = true } = req.body;
+    
+    if (!message) {
+      return res.status(400).json({ error: 'No message provided' });
+    }
 
-    if (!req.session.history) req.session.history = [];
-    req.session.history.push({ role: 'user', content: message });
+    // Use LangChain-enhanced RAG
+    console.log('🔗 Using LangChain for query processing');
+    const response = await queryWithLangChain(message, useConversation);
+    
+    // Format response
+    const formattedResponse = {
+      reply: response.answer,
+      retrieved: response.source_documents.map(doc => ({
+        snippet: doc.content,
+        metadata: doc.metadata
+      })),
+      method: 'langchain'
+    };
 
-    const docs = await retrieve(message, topK);
-    const reply = await askOllama(req.session.history, docs, message);
-
-    req.session.history.push({ role: 'assistant', content: reply });
-
-    res.json({ reply, retrieved: docs.map(d => ({ snippet: d.text.slice(0, 300), metadata: d.metadata })) });
+    res.json(formattedResponse);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Chat error' });
+    console.error('Chat error:', err);
+    res.status(500).json({ 
+      error: 'Chat error', 
+      details: err.message 
+    });
   }
 });
 
-router.post('/reset', (req, res) => {
-  req.session.history = [];
-  res.json({ success: true });
+// Reset conversation endpoint
+router.post('/reset', async (req, res) => {
+  try {
+    await resetLangChainConversation();
+    
+    res.json({ 
+      success: true, 
+      method: 'langchain' 
+    });
+  } catch (err) {
+    console.error('Reset error:', err);
+    res.status(500).json({ 
+      error: 'Reset error', 
+      details: err.message 
+    });
+  }
+});
+
+// Get system status endpoint
+router.get('/status', async (req, res) => {
+  try {
+    const langchainDocCount = await getLangChainDocumentCount();
+    
+    res.json({
+      status: 'healthy',
+      implementation: 'langchain',
+      documentCount: langchainDocCount,
+      features: [
+        'Advanced document chunking',
+        'Conversation memory',
+        'Multiple file format support',
+        'Enhanced retrieval chains'
+      ]
+    });
+  } catch (err) {
+    console.error('Status error:', err);
+    res.status(500).json({ 
+      error: 'Status check failed', 
+      details: err.message 
+    });
+  }
 });
 
 export default router;

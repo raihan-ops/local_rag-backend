@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "install-langchain": "bash install-langchain.sh",
+    "test-langchain": "node test-langchain.js"
   },
   "dependencies": {
     "chromadb": "^3.0.11",
@@ -18,5 +20,5 @@
   "main": "server.js",
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "Local RAG backend with LangChain integration for enhanced document processing and conversational AI"
 }
