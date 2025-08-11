@@ -34,6 +34,9 @@ uploads/
 data/documents.json
 test/data/
 
+# Lock files that should not be committed
+package-lock.json
+
 # Logs
 logs/
 *.log
