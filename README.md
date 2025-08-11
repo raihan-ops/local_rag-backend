@@ -344,6 +344,16 @@ ollama logs
 4. Push to branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
+**Note**: If you encounter GitHub's file size limit errors when pushing, ensure you haven't accidentally committed `node_modules/`, `chroma/`, or other large files. The `.gitignore` file should prevent this, but if it happens:
+
+```bash
+# Remove large files from git history
+git filter-branch --tree-filter 'rm -rf node_modules chroma' --prune-empty HEAD
+git for-each-ref --format='delete %(refname)' refs/original | git update-ref --stdin
+git reflog expire --expire=now --all
+git gc --prune=now --aggressive
+```
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
